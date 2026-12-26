@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PawPulse — Turn Pet Moments Into Shelter Meals</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;max-width:100%;overflow-x:hidden}
+body{font-family:system-ui,-apple-system,sans-serif;background:#0b1020;color:#fff}
+header{padding:16px 5vw;display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:clamp(36px,7vw,80px);line-height:.95;margin:10px 0}
+.hero{padding:3vh 5vw 5vh;display:grid;grid-template-columns:1.15fr .85fr;gap:24px;align-items:start}
+@media(max-width:800px){.hero{grid-template-columns:1fr}}
+.card{background:#151c35;border:1px solid #ffffff22;border-radius:24px;padding:22px;min-width:0}
+.pet{font-size:104px;line-height:1.15;text-align:center;background:radial-gradient(circle at 50% 35%,#ffd166,#ff9f43 55%,#ff6b81);border-radius:24px;padding:22px 8px;margin-bottom:16px}
+button{background:#ffb020;color:#1a1200;border:0;padding:14px 22px;border-radius:999px;font-weight:800;cursor:pointer;font-size:16px;width:100%}
+button:active{transform:scale(.98)}
+label{display:block;font-size:14px;color:#c9d2f2;margin-top:10px}
+input,select{width:100%;padding:12px;border-radius:12px;border:0;margin:6px 0 4px;font-size:16px;background:#fff;color:#111}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:420px){.row{grid-template-columns:1fr 1fr;gap:8px}.pet{font-size:84px}}
+.check{display:flex;align-items:center;gap:10px;margin:14px 0}
+.check input{width:22px;height:22px;margin:0}
+.big{font-size:44px;font-weight:900;color:#ffb020;line-height:1.05;margin:14px 0 4px;word-break:break-word}
+.bar{height:12px;background:#ffffff22;border-radius:99px;overflow:hidden;margin:8px 0 14px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff6b81,#ffb020);transition:width .5s}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;padding:8px 5vw 6vh}
+.muted{color:#aeb9dd;font-size:14px;line-height:1.55}
+.tag{display:inline-block;background:#ffb02022;color:#ffb020;border:1px solid #ffb02066;padding:4px 10px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.08em}
+#route{line-height:1.6}
+footer{padding:0 5vw 40px}
+</style></head><body>
+<header><b>🐾 PawPulse</b><span class="tag">AI FUR GOOD</span></header>
+<section class="hero">
+<div>
+<p class="tag">FOR SHELTERS &amp; RESCUERS</p>
+<h1>Turn pet moments into shelter meals.</h1>
+<p class="muted" style="font-size:17px">PawPulse predicts how shareable a pet post is, finds its best posting hour, and routes micro-donations to the shelter with the fewest days of food left.</p>
+<p class="muted">⚠️ Honest demo: the model is trained on <b>100% synthetic data</b> (no Petfinder data, no scraping). Scores show the pipeline, not real-world performance — see the public Notebook.</p>
+<div class="card" style="margin-top:18px">
+<div class="big" id="score">— / 100</div>
+<div class="bar"><i id="barfill"></i></div>
+<p id="route">Adjust the post on the right, then tap Predict.</p>
+<p class="muted" id="detail"></p>
+</div>
+</div>
+<div class="card">
+<div class="pet" id="petface">🐱</div>
+<div class="row">
+<label>Pet type<select id="type"><option value="cat">Cat</option><option value="dog">Dog</option></select></label>
+<label>Caption emotion<select id="emo"><option value="funny">Funny</option><option value="touching">Touching</option><option value="rescue">Rescue story</option></select></label>
+</div>
+<div class="row">
+<label>Followers<input id="fol" type="number" inputmode="numeric" min="0" value="1200"></label>
+<label>Posting hour (0–23)<input id="hour" type="number" inputmode="numeric" min="0" max="23" value="19"></label>
+</div>
+<div class="row">
+<label>Caption words<input id="cap" type="number" inputmode="numeric" min="0" value="14"></label>
+<label>Video seconds<input id="vid" type="number" inputmode="numeric" min="0" value="18"></label>
+</div>
+<label>Shelter food left (days) — routing only<input id="food" type="number" inputmode="numeric" min="0" value="2"></label>
+<label class="check"><input id="closeup" type="checkbox" checked> Face close-up in first frame</label>
+<button onclick="run()">Predict shareability →</button>
+<p class="muted">Static page + tiny Ridge model in your browser. No server, no upload, no real payment.</p>
+</div>
+</section>
+<section class="grid">
+<div class="card"><h3>Data Science</h3><p class="muted">Ridge regression vs mean baseline vs gradient boosting, 5-fold CV + held-out test + error analysis in the Notebook. Coefficients exported to <code>model.json</code> and used verbatim above.</p></div>
+<div class="card"><h3>Budget Deployment</h3><p class="muted">Static hosting + in-browser inference: about <b>$0.12 / 1,000 users</b> (see cost breakdown in the writeup).</p></div>
+<div class="card"><h3>Anti-abuse</h3><p class="muted">Shelter verification, duplicate-image hash, rate limits, and urgency routing that can't be gamed by posting more.</p></div>
+</section>
+<footer class="muted">PawPulse prototype for AI Fur Good. Synthetic demo data only; expected-donation figures are illustrative assumptions, not predictions. Test mode — no real donations are processed.</footer>
+<script>
+/*MODEL_START*/const MODEL = {"intercept": 1.019968, "coefficients": {"log10_followers": 6.644737, "is_dog": 2.741406, "emotion_touching": 5.153747, "emotion_rescue": 8.854622, "evening_peak": 10.251112, "lunch_peak": 4.591826, "closeup": 8.050182, "caption_opt": 6.230929, "video_opt": 5.142118, "closeup_x_rescue": 5.680583, "funny_x_short": 5.488591}};/*MODEL_END*/
+// Feature engineering mirrors train_model.py featurize() exactly.
+function features(o){
+  const rescue=o.emo==="rescue"?1:0, funny=o.emo==="funny"?1:0;
+  return {
+    log10_followers: Math.log10(Math.max(0,o.fol)+10),
+    is_dog: o.type==="dog"?1:0,
+    emotion_touching: o.emo==="touching"?1:0,
+    emotion_rescue: rescue,
+    evening_peak: Math.exp(-0.5*Math.pow((o.hour-19.5)/2.5,2)),
+    lunch_peak: Math.exp(-0.5*Math.pow((o.hour-12.5)/1.8,2)),
+    closeup: o.closeup?1:0,
+    caption_opt: Math.exp(-0.5*Math.pow((o.cap-14)/8,2)),
+    video_opt: Math.exp(-0.5*Math.pow((o.vid-18)/10,2)),
+    closeup_x_rescue: (o.closeup?1:0)*rescue,
+    funny_x_short: funny*Math.max(0,(20-o.vid)/20)
+  };
+}
+function predict(o){
+  const x=features(o); let s=MODEL.intercept;
+  for(const k in MODEL.coefficients) s+=MODEL.coefficients[k]*(x[k]||0);
+  return Math.max(0,Math.min(100,s));
+}
+function readInputs(){
+  const v=id=>document.getElementById(id).value;
+  return {type:v("type"),emo:v("emo"),fol:+v("fol")||0,
+    hour:Math.max(0,Math.min(23,+v("hour")||0)),cap:+v("cap")||0,vid:+v("vid")||0,
+    food:+v("food")||0,closeup:document.getElementById("closeup").checked};
+}
+function run(){
+  const o=readInputs();
+  document.getElementById("petface").textContent=o.type==="dog"?"🐶":"🐱";
+  const s=predict(o);
+  // Best hour = argmax of the same model over hours 6..23, everything else fixed.
+  let bestHour=o.hour,bestScore=-1;
+  for(let h=6;h<=23;h++){const sc=predict({...o,hour:h});if(sc>bestScore){bestScore=sc;bestHour=h;}}
+  // Illustrative donation math (assumptions, not a model output):
+  // reach = followers*(0.3+score/100); 0.8% donate; average RM8.
+  const reach=o.fol*(0.3+s/100), rm=reach*0.008*8;
+  const urgency=o.food<=2?"🔴 URGENT — route first":o.food<=5?"🟠 High priority":"🟢 Standard queue";
+  document.getElementById("score").textContent=Math.round(s)+" / 100 shareability";
+  document.getElementById("barfill").style.width=s+"%";
+  document.getElementById("route").innerHTML=
+    "Best post: <b>"+String(bestHour).padStart(2,"0")+":00</b> (model score "+Math.round(bestScore)+")<br>"+
+    "Illustrative expected donations: <b>RM"+rm.toFixed(0)+"</b> <span class='muted'>(reach "+Math.round(reach).toLocaleString()+" × 0.8% × RM8, assumption)</span><br>"+
+    "Route to shelter with <b>"+o.food+" days</b> of food left — "+urgency+"<br>"+
+    "<span class='muted'>Demo routing only ✓ test mode, no real payment.</span>";
+  const x=features(o);
+  const top=Object.keys(MODEL.coefficients)
+    .map(k=>[k,MODEL.coefficients[k]*(x[k]||0)])
+    .sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3)
+    .map(([k,c])=>k+" "+(c>=0?"+":"")+c.toFixed(1)).join(" · ");
+  document.getElementById("detail").textContent="Top model contributions: "+top;
+}
+document.getElementById("type").addEventListener("change",e=>{
+  document.getElementById("petface").textContent=e.target.value==="dog"?"🐶":"🐱";});
+run();
+</script></body></html>

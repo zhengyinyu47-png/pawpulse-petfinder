@@ -1,0 +1,56 @@
+{
+  "data": "synthetic.csv (100% synthetic, seed 42) \u2014 metrics measure recovery of assumed effects, not real-world performance",
+  "n_rows": 2000,
+  "train_rows": 1600,
+  "test_rows": 400,
+  "models": {
+    "baseline_mean": {
+      "cv_mae_mean": 8.021,
+      "cv_mae_std": 0.323,
+      "test": {
+        "mae": 8.236,
+        "rmse": 10.387,
+        "r2": -0.0033
+      }
+    },
+    "ridge": {
+      "cv_mae_mean": 3.98,
+      "cv_mae_std": 0.089,
+      "test": {
+        "mae": 3.787,
+        "rmse": 4.823,
+        "r2": 0.7837
+      }
+    },
+    "hist_gradient_boosting": {
+      "cv_mae_mean": 4.454,
+      "cv_mae_std": 0.14,
+      "test": {
+        "mae": 4.223,
+        "rmse": 5.35,
+        "r2": 0.7338
+      }
+    }
+  },
+  "error_analysis_ridge_test": {
+    "by_emotion_mae": {
+      "funny": 3.833,
+      "rescue": 3.76,
+      "touching": 3.753
+    },
+    "by_pet_type_mae": {
+      "cat": 4.048,
+      "dog": 3.38
+    },
+    "by_follower_bucket_mae": {
+      "<1k": 3.672,
+      "1k-10k": 3.802,
+      "10k-50k": 3.811,
+      ">50k": 8.392
+    },
+    "residual_mean": -0.29,
+    "residual_std": 4.82,
+    "pct_within_5_points": 69.5,
+    "pct_within_10_points": 97.5
+  }
+}

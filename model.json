@@ -1,0 +1,54 @@
+{
+  "model": "Ridge(alpha=1.0) on engineered features, scaler folded into raw coefficients",
+  "trained_on": "synthetic.csv \u2014 100% SYNTHETIC data, no Petfinder/platform data, no scraping",
+  "target": "shareability score 0-100 (synthetic)",
+  "features": [
+    "log10_followers",
+    "is_dog",
+    "emotion_touching",
+    "emotion_rescue",
+    "evening_peak",
+    "lunch_peak",
+    "closeup",
+    "caption_opt",
+    "video_opt",
+    "closeup_x_rescue",
+    "funny_x_short"
+  ],
+  "intercept": 1.019968,
+  "coefficients": {
+    "log10_followers": 6.644737,
+    "is_dog": 2.741406,
+    "emotion_touching": 5.153747,
+    "emotion_rescue": 8.854622,
+    "evening_peak": 10.251112,
+    "lunch_peak": 4.591826,
+    "closeup": 8.050182,
+    "caption_opt": 6.230929,
+    "video_opt": 5.142118,
+    "closeup_x_rescue": 5.680583,
+    "funny_x_short": 5.488591
+  },
+  "clip": [
+    0,
+    100
+  ],
+  "feature_spec": {
+    "log10_followers": "log10(followers + 10)",
+    "is_dog": "1 if pet_type == dog else 0",
+    "emotion_touching": "1 if emotion == touching else 0 (funny = baseline)",
+    "emotion_rescue": "1 if emotion == rescue else 0",
+    "evening_peak": "exp(-0.5*((posting_hour-19.5)/2.5)^2)",
+    "lunch_peak": "exp(-0.5*((posting_hour-12.5)/1.8)^2)",
+    "closeup": "1 if face close-up else 0",
+    "caption_opt": "exp(-0.5*((caption_words-14)/8)^2)",
+    "video_opt": "exp(-0.5*((video_seconds-18)/10)^2)",
+    "closeup_x_rescue": "closeup * emotion_rescue",
+    "funny_x_short": "(emotion==funny) * max(0,(20-video_seconds)/20)"
+  },
+  "test_metrics_ridge": {
+    "mae": 3.787,
+    "rmse": 4.823,
+    "r2": 0.7837
+  }
+}
